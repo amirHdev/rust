@@ -9,7 +9,7 @@ use rustc_type_ir::region_constraint::TransitiveRelationBuilder;
 use rustc_type_ir::region_constraint::{Assumptions, eagerly_handle_placeholders_in_universe};
 use rustc_type_ir::{
     ClauseKind, Const, InferCtxtLike, Interner, TypeVisitable, TypeVisitableExt, TypeVisitor,
-    UniverseIndex, Upcast as _,
+    UniverseIndex,
 };
 use tracing::{debug, instrument};
 
@@ -98,10 +98,7 @@ where
         //
         // `Assumptions::new` elaborates, restricts the clauses to `u` and picks out the
         // outlives ones for us, so we just hand over everything the requirements gave us.
-        let cx = self.cx();
-        let clauses = reqs
-            .into_iter()
-            .filter_map(|goal| goal.predicate.as_clause().map(|clause| clause.kind().upcast(cx)));
+        let clauses = reqs.into_iter().filter_map(|goal| goal.predicate.as_clause());
 
         Some(Assumptions::new(
             &**self.delegate,
