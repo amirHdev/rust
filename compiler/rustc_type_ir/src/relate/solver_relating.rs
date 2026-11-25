@@ -16,10 +16,7 @@ pub trait RelateExt: InferCtxtLike {
         variance: ty::Variance,
         rhs: T,
         span: <Self::Interner as Interner>::Span,
-    ) -> Result<
-        Vec<Goal<Self::Interner, Predicate<Self::Interner>>>,
-        TypeError<Self::Interner>,
-    >;
+    ) -> Result<Vec<Goal<Self::Interner, Predicate<Self::Interner>>>, TypeError<Self::Interner>>;
 }
 
 impl<Infcx: InferCtxtLike> RelateExt for Infcx {
@@ -30,10 +27,8 @@ impl<Infcx: InferCtxtLike> RelateExt for Infcx {
         variance: ty::Variance,
         rhs: T,
         span: <Self::Interner as Interner>::Span,
-    ) -> Result<
-        Vec<Goal<Self::Interner, Predicate<Self::Interner>>>,
-        TypeError<Self::Interner>,
-    > {
+    ) -> Result<Vec<Goal<Self::Interner, Predicate<Self::Interner>>>, TypeError<Self::Interner>>
+    {
         let mut relate = SolverRelating::new(self, variance, param_env, span);
         relate.relate(lhs, rhs)?;
         Ok(relate.goals)
