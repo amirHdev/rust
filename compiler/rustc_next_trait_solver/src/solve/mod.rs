@@ -473,7 +473,7 @@ pub fn flatten_answer_tree<I: Interner>(
         }
         Condition::Outlives { long, short } => {
             let outlives = ty::OutlivesClause(long, short);
-            thin_vec![ty::ClauseKind::RegionOutlives(outlives).upcast(interner)]
+            thin_vec![outlives.upcast(interner)]
         }
         Condition::Transmutable { src, dst } => {
             let transmute_trait = predicate.def_id();

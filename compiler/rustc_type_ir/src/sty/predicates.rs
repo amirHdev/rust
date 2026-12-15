@@ -360,6 +360,18 @@ impl<I: Interner> UpcastFrom<I, Binder<I, TraitClause<I>>> for Clause<I> {
     }
 }
 
+impl<I: Interner> UpcastFrom<I, OutlivesClause<I, Region<I>>> for Predicate<I> {
+    fn upcast_from(from: OutlivesClause<I, Region<I>>, interner: I) -> Self {
+        ClauseKind::RegionOutlives(from).upcast(interner)
+    }
+}
+
+impl<I: Interner> UpcastFrom<I, Binder<I, OutlivesClause<I, Region<I>>>> for Predicate<I> {
+    fn upcast_from(from: Binder<I, OutlivesClause<I, Region<I>>>, interner: I) -> Self {
+        from.map_bound(ClauseKind::RegionOutlives).upcast(interner)
+    }
+}
+
 impl<I: Interner> UpcastFrom<I, ProjectionClause<I>> for Predicate<I> {
     fn upcast_from(from: ProjectionClause<I>, interner: I) -> Self {
         PredicateKind::Clause(ClauseKind::Projection(from)).upcast(interner)

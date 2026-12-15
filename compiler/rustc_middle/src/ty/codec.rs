@@ -27,7 +27,7 @@ mod ref_decodable;
 /// This offset is also chosen so that the first byte is never < 0x80.
 pub const SHORTHAND_OFFSET: usize = 0x80;
 
-pub trait TyEncoder<'tcx>: SpanEncoder + rustc_type_ir::PredicateEncoder<TyCtxt<'tcx>> {
+pub trait TyEncoder<'tcx>: SpanEncoder {
     const CLEAR_CROSS_CRATE: bool;
 
     fn position(&self) -> usize;
@@ -129,7 +129,7 @@ impl<'tcx, E: TyEncoder<'tcx>> Encodable<E> for Ty<'tcx> {
 }
 
 /// Encode a predicate using shorthands.
-pub fn encode_predicate<'tcx, E: TyEncoder<'tcx>>(e: &mut E, predicate: ty::Predicate<'tcx>) {
+fn encode_predicate<'tcx, E: TyEncoder<'tcx>>(e: &mut E, predicate: ty::Predicate<'tcx>) {
     let kind = predicate.kind();
     kind.bound_vars().encode(e);
     encode_with_shorthand(e, &kind.skip_binder(), TyEncoder::predicate_shorthands);
@@ -197,7 +197,7 @@ impl<'tcx, D: TyDecoder<'tcx>> Decodable<D> for Ty<'tcx> {
 }
 
 /// Decode and intern a predicate, resolving shorthands if necessary.
-pub fn decode_predicate<'tcx, D: TyDecoder<'tcx>>(decoder: &mut D) -> ty::Predicate<'tcx> {
+fn decode_predicate<'tcx, D: TyDecoder<'tcx>>(decoder: &mut D) -> ty::Predicate<'tcx> {
     let bound_vars = Decodable::decode(decoder);
     // Handle shorthands first, if we have a usize > 0x80.
     let predicate_kind = ty::Binder::bind_with_vars(
@@ -213,6 +213,18 @@ pub fn decode_predicate<'tcx, D: TyDecoder<'tcx>>(decoder: &mut D) -> ty::Predic
         bound_vars,
     );
     decoder.interner().mk_predicate(predicate_kind)
+}
+
+impl<'tcx, E: TyEncoder<'tcx>> rustc_type_ir::PredicateEncoder<E> for TyCtxt<'tcx> {
+    fn encode_predicate(encoder: &mut E, predicate: ty::Predicate<'tcx>) {
+        encode_predicate(encoder, predicate);
+    }
+}
+
+impl<'tcx, D: TyDecoder<'tcx>> rustc_type_ir::PredicateDecoder<D> for TyCtxt<'tcx> {
+    fn decode_predicate(decoder: &mut D) -> ty::Predicate<'tcx> {
+        decode_predicate(decoder)
+    }
 }
 
 impl<'tcx, D: TyDecoder<'tcx>> Decodable<D> for GenericArgs<'tcx> {

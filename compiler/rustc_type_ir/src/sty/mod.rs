@@ -1,4 +1,5 @@
 pub use consts::*;
+pub use predicates::{Clause, Predicate};
 mod consts;
 pub mod predicates;
 

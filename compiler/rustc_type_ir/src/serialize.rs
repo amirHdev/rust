@@ -16,8 +16,6 @@ pub trait InternerDecoder: Decoder {
     type Interner: Interner;
 
     fn interner(&self) -> Self::Interner;
-
-    fn decode_predicate(&mut self) -> Predicate<Self::Interner>;
 }
 
 macro_rules! impl_binder_encode_decode {
@@ -139,30 +137,34 @@ where
     }
 }
 
-/// Allows rustc to use its shorthand encoding for predicates.
-pub trait PredicateEncoder<I: Interner>: Encoder {
-    fn encode_predicate(&mut self, predicate: Predicate<I>);
+/// Allows an interner to select the serialization strategy for predicates.
+pub trait PredicateEncoder<E: Encoder>: Interner {
+    fn encode_predicate(encoder: &mut E, predicate: Predicate<Self>);
 }
 
-impl<I: Interner, E: PredicateEncoder<I>> Encodable<E> for Predicate<I> {
+pub trait PredicateDecoder<D: InternerDecoder<Interner = Self>>: Interner {
+    fn decode_predicate(decoder: &mut D) -> Predicate<Self>;
+}
+
+impl<I: PredicateEncoder<E>, E: Encoder> Encodable<E> for Predicate<I> {
     fn encode(&self, encoder: &mut E) {
-        encoder.encode_predicate(*self);
+        I::encode_predicate(encoder, *self);
     }
 }
 
-impl<I: Interner, D: InternerDecoder<Interner = I>> Decodable<D> for Predicate<I> {
+impl<I: PredicateDecoder<D>, D: InternerDecoder<Interner = I>> Decodable<D> for Predicate<I> {
     fn decode(decoder: &mut D) -> Self {
-        decoder.decode_predicate()
+        I::decode_predicate(decoder)
     }
 }
 
-impl<I: Interner, E: PredicateEncoder<I>> Encodable<E> for Clause<I> {
+impl<I: PredicateEncoder<E>, E: Encoder> Encodable<E> for Clause<I> {
     fn encode(&self, encoder: &mut E) {
         self.as_predicate().encode(encoder);
     }
 }
 
-impl<I: Interner, D: InternerDecoder<Interner = I>> Decodable<D> for Clause<I> {
+impl<I: PredicateDecoder<D>, D: InternerDecoder<Interner = I>> Decodable<D> for Clause<I> {
     fn decode(decoder: &mut D) -> Self {
         Predicate::decode(decoder).expect_clause()
     }

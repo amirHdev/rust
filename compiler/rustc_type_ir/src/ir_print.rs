@@ -130,15 +130,23 @@ mod into_diag_arg_impls {
 
     use super::*;
 
-    impl<I: PredicateDiagFormatter> IntoDiagArg for Predicate<I> {
+    impl<I: PredicateDiagFormatter + IrPrint<Predicate<I>>> IntoDiagArg for Predicate<I> {
         fn into_diag_arg(self, path: &mut Option<std::path::PathBuf>) -> DiagArgValue {
-            DiagArgValue::Str(I::predicate_diag_string(self, path).into())
+            I::predicate_diag_string(self, path).full_string()
+        }
+
+        fn full_string(self) -> DiagArgValue {
+            self.to_string().full_string()
         }
     }
 
-    impl<I: PredicateDiagFormatter> IntoDiagArg for Clause<I> {
+    impl<I: PredicateDiagFormatter + IrPrint<Clause<I>>> IntoDiagArg for Clause<I> {
         fn into_diag_arg(self, path: &mut Option<std::path::PathBuf>) -> DiagArgValue {
-            DiagArgValue::Str(I::clause_diag_string(self, path).into())
+            I::clause_diag_string(self, path).full_string()
+        }
+
+        fn full_string(self) -> DiagArgValue {
+            self.to_string().full_string()
         }
     }
 
