@@ -1,10 +1,14 @@
 use std::borrow::Borrow;
 use std::fmt::{Debug, Display};
 use std::hash::Hash;
+#[cfg(feature = "nightly")]
+use std::marker::DiscriminantKind;
 use std::ops::Deref;
 
 use rustc_ast_ir::Movability;
 use rustc_ast_ir::visit::VisitorResult;
+#[cfg(feature = "nightly")]
+use rustc_data_structures::fx::FxHashMap;
 #[cfg(feature = "nightly")]
 use rustc_data_structures::stable_hash::StableHash;
 use rustc_index::bit_set::DenseBitSet;
@@ -16,6 +20,8 @@ use crate::ir_print::IrPrint;
 use crate::lang_items::{SolverAdtLangItem, SolverProjectionLangItem, SolverTraitLangItem};
 use crate::relate::Relate;
 use crate::search_graph::RequiredDepth;
+#[cfg(feature = "nightly")]
+use crate::serialize::{EncodableWithShorthand, TyEncoder, encode_with_shorthand};
 use crate::solve::{
     AccessedOpaques, CanonicalInputData, Certainty, ExternalConstraintsData, QueryResult, inspect,
 };
@@ -265,6 +271,18 @@ pub trait Interner:
         self,
         predicate: ty::Binder<Self, ty::PredicateKind<Self>>,
     ) -> InternedPredicate<Self>;
+
+    /// Encode a value or its previously cached shorthand.
+    #[cfg(feature = "nightly")]
+    fn encode_with_shorthand<E, T, M>(encoder: &mut E, value: &T, cache: M)
+    where
+        E: TyEncoder<Self>,
+        M: for<'b> Fn(&'b mut E) -> &'b mut FxHashMap<T, usize>,
+        T: EncodableWithShorthand<Self, E>,
+        T::Variant: DiscriminantKind<Discriminant = isize>,
+    {
+        encode_with_shorthand::<Self, E, T, M>(encoder, value, cache);
+    }
 
     fn with_global_cache<R>(self, f: impl FnOnce(&mut search_graph::GlobalCache<Self>) -> R) -> R;
 

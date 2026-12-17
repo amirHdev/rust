@@ -427,7 +427,7 @@ impl<'tcx> Encodable<EncodeContext<'tcx>> for [u8] {
     }
 }
 
-impl<'tcx> TyEncoder<'tcx> for EncodeContext<'tcx> {
+impl<'tcx> TyEncoder<TyCtxt<'tcx>> for EncodeContext<'tcx> {
     const CLEAR_CROSS_CRATE: bool = true;
 
     fn position(&self) -> usize {
