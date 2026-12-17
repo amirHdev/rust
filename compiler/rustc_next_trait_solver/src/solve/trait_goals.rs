@@ -1125,6 +1125,7 @@ where
             )?;
 
             // The type must outlive the lifetime of the `dyn` we're unsizing into.
+            // FIXME(#159654): Upcast the `OutlivesClause` directly once `Ty` is uplifted.
             ecx.add_goal(
                 GoalSource::Misc,
                 goal.with(cx, ty::ClauseKind::TypeOutlives(ty::OutlivesClause(a_ty, b_region))),

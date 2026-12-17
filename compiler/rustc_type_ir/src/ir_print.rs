@@ -114,6 +114,10 @@ where
 }
 
 /// Formats predicates and clauses for diagnostics, including long-type paths.
+///
+/// This is a separate trait implemented downstream as `rustc_middle` has some
+/// custom diagnostics printing behavior which differs from their `Display`
+/// implementation.
 #[cfg(feature = "nightly")]
 pub trait PredicateDiagFormatter: Interner {
     fn predicate_diag_string(
